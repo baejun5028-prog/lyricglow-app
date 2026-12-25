@@ -67,8 +67,17 @@ function applyLook() {
   document.body.classList.toggle('fxbg', look.art === 'aura' || look.art === 'dots' || look.art === 'code' || (S.settings.art !== 'auto' && look.art !== 'drift' && look.art !== 'motion'));
   document.body.classList.toggle('backdrop', look.backdrop);
   Object.assign(document.body.dataset, { scene: look.scene, style: S.settings.fancy !== true ? 'none' : look.scene === 'pop' ? L.letter || LETTER[(h >>> 14) % 4] : look.scene, art: look.art });
-  const P = look.scene === 'dir' ? look.plan : null, st = document.body.dataset; if (P) st.mood = P.mood; else delete st.mood; WALL.set(P); DUST.set(P ? P.dust : '');
+  const P = look.scene === 'dir' ? look.plan : null, st = document.body.dataset; if (P) st.mood = P.mood; else delete st.mood; WALL.set(P); ground(P); DUST.set(P ? P.dust : '');
+  if (P) readFont(P);
   tint();
+}
+// 가사에 쓰인 글자의 글꼴을 미리 읽는다. 늦게 읽히면 자리를 잘못 재서 글자가 겹친다
+const fontsRead = new Set();
+function readFont(P) {
+  const voice = DIR.shotOf(P, S.lines, 0, []).voice, key = voice + look.hash; if (fontsRead.has(key)) return; fontsRead.add(key);
+  const e = document.createElement('div'); e.className = 'line dir'; e.dataset.voice = voice; $('stage').append(e); const ff = '40px ' + getComputedStyle(e).fontFamily; e.remove();
+  const text = [...new Set(S.lines.flatMap(l => l.words.flatMap(w => [...w.text])))].join(''), t = S.track; if (document.fonts.check(ff, text)) return;
+  document.fonts.load(ff, text).then(() => { if (S.track === t && look.scene === 'dir') clear(); }).catch(() => {});
 }
 // 이 곡에 고정할 지금 모습 (main.js가 부른다)
 const lookNow = () => ({ scene: look.own === 'dir' ? S.settings.scene || '' : S.lines && S.lines.length ? look.own : '', art: look.art === 'motion' ? 'auto' : look.art, bg: look.backdrop ? 'cover' : 'black' });
@@ -112,7 +121,7 @@ function build(line) {
     const icon = icons[n]; if (show.has(n)) w.innerHTML = ICONS[icon];
     if (icon && icon === look.icon) sign = true;
     const span = document.createElement('span'); span.className = 't';
-    [...new Intl.Segmenter().segment(text)].forEach((c, i) => { const s = document.createElement('span'); s.className = 'c'; s.textContent = c.segment; s.style.setProperty('--i', i); span.append(s); });
+    [...new Intl.Segmenter().segment(text)].forEach((c, i) => { const s = document.createElement('span'); s.className = /[^\x00-\x7f‘’“”…]/.test(c.segment) ? 'c tall' : 'c'; s.textContent = c.segment; s.style.setProperty('--i', i); span.append(s); });
     w.style.setProperty('--n', span.childElementCount);
     if (scene === 'scatter') w.style.fontSize = (n === boxed ? 1.55 : [.78, 1.05, .9][(n + look.hash) % 3]) + 'em';
     if (scene === 'stars' && n === boxed) w.style.fontSize = '2em';
@@ -178,18 +187,31 @@ const WALL = (() => {
   };
   return { set(p) { const k = p && p.on.map(x => KIND[x]).find(Boolean), e = $('set'); e.style.backgroundImage = k ? draw(k) : ''; e.className = k ? 'has ' + k : ''; } };
 })();
+// 화면 전체를 색판이나 종이로 덮는다. 영상 위나 바탕화면 위에는 깔지 않는다
+const canGround = () => S.settings.mode !== 'overlay' && S.settings.bg !== 'black' && !document.body.classList.contains('tv') && !document.body.classList.contains('filmon');
+function ground(plan, n = 0) { const X = plan && DIR.SURF[plan.on[0]], g = X && X.ground && canGround() ? X.ground : ''; if (g) document.body.dataset.ground = g === 'turn' || g === 'mono' ? g + n % 2 : g; else delete document.body.dataset.ground; return !!g; }
+// 책 한 쪽: 지금 줄의 앞뒤를 이 노래의 다른 가사로 채운다
+function pageText(from, dir, size) { const out = [], L = S.lines, n = L.length; let k = 0, i = from + dir; while (k < size) { const l = L[(i % n + n) % n].words.map(w => w.text).join(' '); dir > 0 ? out.push(l) : out.unshift(l); k += l.length + 1; i += dir; if (i === from) i += dir; if (n < 2 && k > 0) k += 40; } return out.join(' '); }
 // director.js가 짠 대로 한 줄을 놓는다
 function buildDir(line, el, words, idx) {
   const plan = look.plan, shot = DIR.shotOf(plan, S.lines, idx, chorus), W = innerWidth, H = $('stage').clientHeight, full = FULL(), em = parseFloat(getComputedStyle(el).fontSize);
+  if ((DIR.SURF[shot.surf] || {}).ground && !ground(plan, idx)) shot.surf = DIR.SURF[shot.surf].alt;
   const X = DIR.SURF[shot.surf] || {}, sub = X.gap || .24; el.classList.add('dir', 's-' + shot.shot, 'on-' + shot.surf, 't' + plan.tone); Object.assign(el.dataset, { enter: shot.enter, voice: shot.voice, surf: shot.surf }); if (shot.chorus) el.classList.add('big');
   words.forEach(w => { w.width = w.el.offsetWidth; w.h = w.el.offsetHeight; });
-  const { pos, marks } = DIR.arrange(shot.shot, words.map(w => ({ w: w.width, h: w.h })), W, H, em * sub, { lead: X.lead, chorus: shot.chorus, lean: plan.lean, seed: plan.seed, even: true, room: full ? X.u === 'all' ? .4 : .47 : X.u === 'all' ? .66 : .82, rows: full ? 4 : 2 });
+  const { pos, marks } = DIR.arrange(shot.shot, words.map(w => ({ w: w.width, h: w.h })), W, H, em * sub, { lead: (X.lead || 1) * (/[\u1100-\u11ff\u3040-\u30ff\u3130-\u318f\u4e00-\u9fff\uac00-\ud7a3]/.test(el.textContent) ? shot.voice === 'typed' ? 1.3 : 1.12 : 1), chorus: shot.chorus, lean: plan.lean, seed: plan.seed, even: true, room: full ? X.u === 'all' ? .4 : .47 : X.u === 'all' ? .66 : .82, rows: full ? 4 : 2 });
   if (X.u === 'word' || X.p === 'x') words.forEach((w, i) => { const q = pos[i], z = (plan.seed >>> i % 16) % 5 - 2; q.y += z * em * .035; w.el.classList.add('k' + (i + (plan.seed >>> 3)) % 4); });
   words.forEach((w, i) => { const p = pos[i]; w.el.style.fontSize = p.f + 'em'; w.el.style.transform = `translate(${p.x - w.width * p.f / 2}px,${p.y - w.h * p.f / 2}px) rotate(${p.r}deg)`; });
   const c = { line, el, words, shown: 0, scale: 1, scene: 'dir', props: [], exit: plan.exit };
   const prop = (cls, x, y, w, h, at, rot = 0) => { const d = document.createElement('div'); d.className = 'prop ' + cls; d.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;rotate:${rot}deg`; el.prepend(d); c.props.push({ el: d, at }); return d; };
   if (X.u === 'row') marks.forEach((m, i) => { const px = m.h * .42, hh = m.h * 1.2; prop('row k' + (i + plan.seed % 4) % 4, m.x - px, m.y - hh / 2, m.w + px * 2, hh, m.first).style.fontSize = m.h / em / 1.13 + 'em'; });
   if (X.u === 'all' && marks.length) { const l = Math.min(...marks.map(m => m.x)), t = Math.min(...marks.map(m => m.y - m.h / 2)), rr = Math.max(...marks.map(m => m.x + m.w)), b = Math.max(...marks.map(m => m.y + m.h / 2)), gx = em * .62, gy = em * .34; const d = prop('board', l - gx, t - gy, rr - l + gx * 2, b - t + gy * 2, 0); d.innerHTML = '<i></i><i></i><i></i><i></i>'; if (shot.surf === 'subway' || shot.surf === 'led') marks.forEach(m => prop('sep', l - gx, m.y + m.h / 2, rr - l + gx * 2, Math.max(1, em * .012), 0)); }
+  if (shot.surf === 'tri') words.forEach((w, i) => w.el.classList.add('h' + Math.floor(i / 2) % 3));
+  if (shot.surf === 'afterimage') { const t = words.map(w => w.el.textContent).join(' '), g = prop('after', 0, 0, W, H, -1); g.textContent = t; g.style.fontSize = Math.min(H * .42, W * 1.5 / Math.max(4, [...t].reduce((s, c) => s + (c.charCodeAt(0) > 0x1100 ? 1 : .52), 0))) + 'px'; }
+  if (shot.surf === 'page' && marks.length) { // 글줄은 지금 줄의 왼쪽과 오른쪽, 위와 아래로 이어진다
+    const f = marks[0].h * .56, step = f * 1.62, chars = Math.ceil(W / f * 2.6), first = marks[0], last = marks[marks.length - 1], row = (txt, x, y, w, end) => { const d = prop('pg' + (end ? ' end' : ''), x, y - step / 2, w, step, -1); d.style.fontSize = f + 'px'; d.style.lineHeight = step + 'px'; d.append(Object.assign(document.createElement('span'), { textContent: txt })); };
+    const back = pageText(idx, -1, chars * 9), fore = pageText(idx, 1, chars * 9), g = em * sub * 1.2; row(back.slice(-chars), -W * .1, first.y, first.x - g + W * .1, true); row(fore.slice(0, chars), last.x + last.w + g, last.y, W, false);
+    for (let k = 1, y = first.y - marks[0].h * .62 - step * .55; y > (S.settings.clock === false ? -step : H * .2 + step * .5); k++, y -= step) row(back.slice(-chars * (k + 1), -chars * k), -W * .05, y, W * 1.1); for (let k = 1, y = last.y + last.h * .62 + step * .55; y < H + step; k++, y += step) row(fore.slice(chars * k, chars * (k + 1)), -W * .05, y, W * 1.1);
+  }
   if (shot.surf === 'plain') { if (shot.shot === 'bar' || shot.shot === 'tape') marks.forEach(m => { const px = m.h * .3, hh = m.h * (shot.shot === 'bar' ? 1.16 : 1.1); prop(shot.shot, m.x - px, m.y - hh / 2, m.w + px * 2, hh, m.first, m.r || 0); }); }
   if (shot.shot === 'split' && marks.rule) prop('rule', marks.rule.x - marks.rule.w / 2, marks.rule.y, marks.rule.w, Math.max(2, em * .035), 0);
   if (shot.shot === 'frame') { const l = Math.min(...marks.map(m => m.x)), t = Math.min(...marks.map(m => m.y - m.h / 2)), rr = Math.max(...marks.map(m => m.x + m.w)), b = Math.max(...marks.map(m => m.y + m.h / 2)), g = em * .5; prop('frame', l - g, t - g * .45, rr - l + g * 2, b - t + g * .9, 0).innerHTML = '<i></i><i></i><i></i><i></i>'; }
@@ -428,14 +450,18 @@ function tick() {
 const hsl = (h, s, l) => { const f = n => { const k = (n + h * 12) % 12; return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return [f(0), f(8), f(4)]; };
 const css = c => `rgb(${c.map(v => Math.round(v * 255)).join()})`;
 let hue = [0, .98, .985, .925];
-function setPalette(...v) { hue = v; tint(); }
+let own = null; // 앨범 표지에서 뽑은 실제 두 색
+function setPalette(...v) { own = Array.isArray(v[0]) ? v : null; if (!own) { hue = v; look.bins = null; } tint(); }
+const toneOf = c => { const mx = Math.max(...c), k = mx - Math.min(...c); return { k, mx, h: (mx === c[0] ? ((c[1] - c[2]) / (k || 1) + 6) % 6 : mx === c[1] ? (c[2] - c[0]) / k + 2 : (c[0] - c[1]) / k + 4) * 4 }; };
+// 정해 둔 색이 지금 표지에 없는 색이면 쓰지 않고 표지의 색을 쓴다
+const onCover = ink => !look.bins || look.plan && look.plan.on[0] === 'typed' || ink.some(x => { const { k, h } = toneOf(rgb(x)); let s = 0; for (let i = -2; i <= 2; i++) s += look.bins[(Math.floor(h) + i + 24) % 24]; return k > .1 && s > .1; });
 const rgb = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16) / 255), blend = (a, b, k) => a.map((v, i) => v * (1 - k) + b[i] * k);
 // 조명과 가사는 늘 같은 두 색을 나눠 쓴다. 어두운 색은 글자로 읽히게 밝힌다
 const bright = (c, min) => { const l = c[0] * .3 + c[1] * .59 + c[2] * .11; return l >= min ? c : blend(c, [1, 1, 1], (min - l) / (1 - l)); };
 function tint() {
   const [h, sat, h2, hg = h] = hue, st = document.documentElement.style;
-  target = [hsl(hg, sat * .72, .56), hsl(h2, sat, .47)];
-  const ink = look.scene === 'dir' && DIR.inkOf(look.plan); if (look.light) target = look.light.map(rgb); else if (ink) target = ink.map(rgb);
+  target = own ? own.map(c => c.slice()) : [hsl(hg, sat * .72, .56), hsl(h2, sat, .47)];
+  const ink = look.scene === 'dir' && DIR.inkOf(look.plan) || look.light; if (ink && (document.body.classList.contains('filmon') || onCover(ink))) target = ink.map(rgb);
   if (S.settings.custom) target = [S.settings.c1, S.settings.c2].map(rgb);
   if (S.settings.two === false) target = [target[0], target[0]];
   const [one, two] = target, white = look.scene === 'chat';
@@ -458,11 +484,13 @@ function palette(img) {
   // 어두운 표지는 화면에 깔면 그냥 까맣게 보인다. 밝기를 재서 끌어올리고, 거의 검은 표지에는 조명 색을 섞는다
   let sumL = 0; for (let i = 0; i < d.length; i += 4) sumL += (d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11) / 255; const mean = sumL / (d.length / 4);
   look.gain = Math.max(1, Math.min(2.6, .3 / Math.max(.02, mean))); look.haze = Math.max(0, Math.min(1, (.17 - mean) / .12)); document.documentElement.style.setProperty('--lift', look.gain.toFixed(2));
-  if (sum < 12) return setPalette(.61, .35, .56); // 흑백 표지
-  const top = bins.indexOf(Math.max(...bins)); let second = -1;
-  look.colorful = [...bins].filter(v => v > bins[top] * .15).length >= 6;
-  bins.forEach((v, i) => { const dist = Math.min(Math.abs(i - top), 24 - Math.abs(i - top)); if (dist >= 2 && v > bins[top] * .3 && (second < 0 || v > bins[second])) second = i; });
-  setPalette((top + .5) / 24, .95, second < 0 ? ((top + 22) % 24 + .5) / 24 : (second + .5) / 24);
+  if (sum < 12) { look.bins = null; look.colorful = false; const t = [0, 0, 0]; for (let i = 0; i < d.length; i++) if (i % 4 < 3) t[i % 4] += d[i]; const m = Math.max(1, ...t), w = t.map(v => v / m); return setPalette(blend([1, 1, 1], w, .5).map(v => v * .93), blend([1, 1, 1], w, .8).map(v => v * .62)); } // 흑백 표지는 흰색과 은색으로
+  look.bins = bins.map(v => v / sum); const soft = bins.map((v, i) => v + .6 * (bins[(i + 1) % 24] + bins[(i + 23) % 24])), top = soft.indexOf(Math.max(...soft)); let second = -1;
+  look.colorful = [...bins].filter(v => v > Math.max(...bins) * .15).length >= 6;
+  soft.forEach((v, i) => { const dist = Math.min(Math.abs(i - top), 24 - Math.abs(i - top)); if (dist >= 3 && v > soft[top] * .22 && (second < 0 || v > soft[second])) second = i; });
+  // 그 색을 띤 점들의 실제 색을 평균 낸다. 어두운 색은 밝히되 색감은 그대로 둔다
+  const real = n => { let t = [0, 0, 0], ws = 0; for (let i = 0; i < d.length; i += 4) { const c = [d[i] / 255, d[i + 1] / 255, d[i + 2] / 255], { k, mx, h } = toneOf(c), q = Math.abs(Math.floor(h) % 24 - n); if (k < .12 || Math.min(q, 24 - q) > 1) continue; const w = (k * k * mx) ** 1.5; ws += w; t = t.map((v, j) => v + c[j] * w); } const m = Math.max(.001, ...t) / (ws || 1); return t.map(v => v / (ws || 1) / m * Math.max(m, .92)); };
+  const one = real(top); setPalette(one, second < 0 ? one.map(v => v * .62) : real(second));
 }
 
 // ── 앨범 효과 ──
@@ -659,7 +687,7 @@ const HD = /^(hd|highres)/, tubeNow = () => tubeAt + (tubeOn ? (performance.now(
 function dropTube() { clearTimeout(tubeTimer); clearTimeout(tubeWait); clearTimeout(stall); tubeWait = 0; tube = tubeAt = tubeOn = null; document.body.classList.remove('cut', 'ownsub'); tubeQ = ''; tubeRate = 1; $('tube').replaceChildren(); $('opener').replaceChildren(); document.body.classList.remove('opening'); if (document.body.classList.contains('tv')) { document.body.classList.remove('tv', 'wide'); clear(true); applyLook(); } }
 function showVideo() {
   const v = S.settings.mode === 'screen' ? S.video : null, film = $('film'); dropTube();
-  document.body.classList.remove('filmon'); film.removeAttribute('src'); film.load(); dropShots();
+  document.body.classList.remove('filmon'); tint(); film.removeAttribute('src'); film.load(); dropShots();
   if (!v) return;
   filmName = (v.name || (S.track ? S.track.title : '')).replace(/\s*[([].*$/, '').trim();
   if (v.type === 'file') { film.src = v.url; return; }
@@ -690,7 +718,7 @@ addEventListener('message', e => {
     if (tube !== f) return; if (!HD.test(tubeQ) && performance.now() - since < (mv ? 7000 : 5500)) { tubeWait = setTimeout(open, 300); return; }
     document.body.classList.toggle('ownsub', S.video.own != null); document.body.classList.add('tv'); setWide(); order('unloadModule', 'captions'); clear(true); applyLook(); openVideo($('tv')); }; tubeWait = setTimeout(open, mv ? 3600 : 1700); }
 });
-$('film').addEventListener('playing', () => { if (document.body.classList.contains('filmon')) return; document.body.classList.add('filmon'); openVideo($('film')); });
+$('film').addEventListener('playing', () => { if (document.body.classList.contains('filmon')) return; document.body.classList.add('filmon'); tint(); openVideo($('film')); });
 $('film').addEventListener('error', () => document.body.classList.remove('filmon'));
 // 대표 인물이 나오는 구간만 골라 이어 튼다. 다른 사람이 나오기 직전에 다음 구간으로 건너뛴다
 let cutI = 0, cutT = 0;
@@ -724,7 +752,7 @@ function startShots(urls) {
         if (old.length) d.animate([[{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0)' }], [{ clipPath: 'inset(50% 0)' }, { clipPath: 'inset(0)' }], [{ opacity: 0, transform: 'scale(1.25)' }, { opacity: 1, transform: 'none' }]][i % 3], { duration: 420, easing: 'cubic-bezier(.7,0,.2,1)' });
       }
       setTimeout(() => old.forEach(o => o.remove()), 450); kick = 1;
-      if (!box.classList.contains('on')) { box.classList.add('on'); document.body.classList.add('filmon'); openVideo(box); }
+      if (!box.classList.contains('on')) { box.classList.add('on'); document.body.classList.add('filmon'); tint(); openVideo(box); }
       shotTimer = setTimeout(next, 4200);
     };
     img.src = url;
