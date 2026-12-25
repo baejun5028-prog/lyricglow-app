@@ -1,0 +1,47 @@
+@font-face{font-family:P;src:url(PretendardVariable.woff2);font-weight:45 920}
+:root{color-scheme:dark;--on:#ff5c86}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:transparent}
+body{color:#f4f0f1;font:500 14px/1.35 P,"Malgun Gothic",sans-serif;user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+svg{width:20px;height:20px;fill:currentColor;display:block}
+:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+[hidden]{display:none!important}
+.art{object-fit:cover;display:block;background:#201e21}
+
+/* 접힌 모습: 앨범 그림과 둘레의 재생 위치 */
+#ball{position:fixed;top:4px;right:4px;width:52px;height:52px;border-radius:50%;padding:3px;background:conic-gradient(var(--on) calc(var(--p,0)*1turn),#4a454a 0);box-shadow:0 1px 5px #000a;opacity:.78;transition:opacity .15s;touch-action:none}
+.left #ball{right:auto;left:4px}
+#ball .art{width:46px;height:46px;border-radius:50%;border:2px solid #141315}
+#ball:hover,#ball:focus-visible{opacity:1}
+.open #ball{display:none}
+
+#card{position:fixed;top:0;right:0;width:304px;padding:12px;background:#141315;border:1px solid #353135;border-radius:16px;visibility:hidden;display:grid;gap:10px}
+.left #card{right:auto;left:0}
+.open #card{visibility:visible}
+header{display:flex;align-items:center;gap:11px;cursor:grab;touch-action:none}
+header:active{cursor:grabbing}
+header .art{width:46px;height:46px;border-radius:8px;flex:none}
+header div{flex:1;min-width:0}
+header b,header span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header b{font-weight:680;font-size:15px}header span{font-size:13px;color:#b5acaf}
+.ic{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;flex:none;font-size:19px}
+.ic:hover,.play button:hover{background:#353135}
+.play{display:flex;justify-content:center;gap:8px}
+.play button{width:42px;height:42px;border-radius:50%;display:grid;place-items:center}
+.play .big{background:#f4f0f1;color:#141315}.play .big:hover{background:#fff}
+.play i.pa,.playing .play i.pl{display:none}.playing .play i.pa{display:block}
+.tog,.seg,footer{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tog button,footer button{height:38px;border-radius:9px;background:#29262a;color:#b5acaf}
+.tog button:hover,footer button:hover{background:#353135}
+.tog button[aria-pressed=true]{background:var(--on);color:#1c0a10;font-weight:680}
+.seg{gap:0;background:#29262a;border-radius:9px;padding:3px}
+.seg button{height:32px;border-radius:7px;font-size:13px;color:#b5acaf}
+.seg button:hover{color:#fff}.seg button[aria-pressed=true]{background:#4a454a;color:#fff}
+.line{display:flex;align-items:center;padding-left:4px;margin:-4px 0}.line span{flex:1}
+output{width:62px;text-align:center;font-variant-numeric:tabular-nums}
+footer button{color:#f4f0f1;font-size:13px}
+button:disabled{opacity:.4;cursor:default}
+#find{display:flex;align-items:center;gap:10px;background:#3a1f29;border-radius:9px;padding:9px 11px}
+#find p{flex:1;font-size:13px}#find small{display:block;font-size:12px;color:#d9b4c0}
+#find button{background:var(--on);color:#1c0a10;font-weight:680;border-radius:8px;padding:7px 12px}

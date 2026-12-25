@@ -1,0 +1,19 @@
+{
+  "name": "lyricglow-store",
+  "productName": "LyricGlow Store",
+  "version": "1.0.0",
+  "description": "재생 중인 노래에 맞춰 가사와 테두리 조명을 띄우는 윈도우 프로그램",
+  "main": "shell/boot.js",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@coooookies/windows-smtc-monitor": "^1.0.12",
+    "js-yaml": "^4.3.3",
+    "koffi": "^3.5.1"
+  },
+  "edition": "friend",
+  "shell": 1,
+  "repo": "https://github.com/baejun5028-prog/lyricglow-app",
+  "branch": "main",
+  "open": true,
+  "every": 600
+}

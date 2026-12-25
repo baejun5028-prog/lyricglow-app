@@ -1,1 +1,7 @@
-# lyricglow-app
+# LyricGlow
+
+음악 앱에서 노래를 틀면 가사와 조명이 화면에 나오는 윈도우 10/11용 프로그램입니다.
+
+이 저장소는 LyricGlow가 새 버전을 스스로 받아 오는 곳입니다. 쓰는 방법은 `사용법.txt`에 있습니다.
+
+글꼴의 라이선스는 `src/ui/fonts/LICENSES.txt`에 있습니다.
