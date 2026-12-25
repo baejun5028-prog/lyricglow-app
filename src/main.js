@@ -125,7 +125,7 @@ function openPanel() {
 // 처음 켰을 때 한 번 나오는 안내. 닫으면 다시 나오지 않는다
 function openTour() {
   if (tour && !tour.isDestroyed()) { tour.show(); tour.focus(); return; }
-  const area = screen.getDisplayMatching(win.getBounds()).workArea, width = 560, height = 572;
+  const area = screen.getDisplayMatching(win.getBounds()).workArea, width = 580, height = Math.min(620, area.height);
   tour = new BrowserWindow({ parent: settings.mode === 'wallpaper' || away || !visible ? undefined : win, width, height, x: area.x + Math.round((area.width - width) / 2), y: area.y + Math.max(0, Math.round((area.height - height) / 2)), frame: false, resizable: false, maximizable: false, minimizable: false, show: false, title: 'LyricGlow 안내',
     icon: path.join(__dirname, 'ui', 'tray.png'), backgroundColor: '#141315', webPreferences: { preload: path.join(__dirname, 'preload.js') } });
   tour.setAlwaysOnTop(true, 'screen-saver'); tour.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); tour.webContents.on('will-navigate', e => e.preventDefault());

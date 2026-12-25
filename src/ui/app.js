@@ -453,15 +453,13 @@ let hue = [0, .98, .985, .925];
 let own = null; // 앨범 표지에서 뽑은 실제 두 색
 function setPalette(...v) { own = Array.isArray(v[0]) ? v : null; if (!own) { hue = v; look.bins = null; } tint(); }
 const toneOf = c => { const mx = Math.max(...c), k = mx - Math.min(...c); return { k, mx, h: (mx === c[0] ? ((c[1] - c[2]) / (k || 1) + 6) % 6 : mx === c[1] ? (c[2] - c[0]) / k + 2 : (c[0] - c[1]) / k + 4) * 4 }; };
-// 정해 둔 색이 지금 표지에 없는 색이면 쓰지 않고 표지의 색을 쓴다
-const onCover = ink => !look.bins || look.plan && look.plan.on[0] === 'typed' || ink.some(x => { const { k, h } = toneOf(rgb(x)); let s = 0; for (let i = -2; i <= 2; i++) s += look.bins[(Math.floor(h) + i + 24) % 24]; return k > .1 && s > .1; });
 const rgb = x => [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16) / 255), blend = (a, b, k) => a.map((v, i) => v * (1 - k) + b[i] * k);
 // 조명과 가사는 늘 같은 두 색을 나눠 쓴다. 어두운 색은 글자로 읽히게 밝힌다
 const bright = (c, min) => { const l = c[0] * .3 + c[1] * .59 + c[2] * .11; return l >= min ? c : blend(c, [1, 1, 1], (min - l) / (1 - l)); };
 function tint() {
   const [h, sat, h2, hg = h] = hue, st = document.documentElement.style;
   target = own ? own.map(c => c.slice()) : [hsl(hg, sat * .72, .56), hsl(h2, sat, .47)];
-  const ink = look.scene === 'dir' && DIR.inkOf(look.plan) || look.light; if (ink && (document.body.classList.contains('filmon') || onCover(ink))) target = ink.map(rgb);
+  const ink = look.scene === 'dir' && DIR.inkOf(look.plan) || look.light; if (ink) target = ink.map(rgb); // 뮤직비디오에서 고른 색이 먼저이고, 없으면 앨범 표지의 색을 쓴다
   if (S.settings.custom) target = [S.settings.c1, S.settings.c2].map(rgb);
   if (S.settings.two === false) target = [target[0], target[0]];
   const [one, two] = target, white = look.scene === 'chat';

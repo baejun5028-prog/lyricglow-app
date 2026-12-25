@@ -3,14 +3,24 @@
 <title>LyricGlow 안내</title><link rel="stylesheet" href="settings.css"><link rel="stylesheet" href="tour.css"></head><body data-step="0" data-mode="screen">
 <div id="pc" aria-hidden="true"><div id="desk"><i class="app"></i><i class="app two"></i></div><div id="back"><img alt=""></div><p id="lyric"><b>Turn</b> <b>the</b> <b>lights</b> <b>up</b></p><div id="edge"></div><div id="dot"></div></div>
 <main>
-<article><h1>노래를 틀면 가사와 조명이 따라옵니다</h1><p>곡마다 가사 모양과 색이 다릅니다. 1분이면 쓰는 법을 다 볼 수 있어요.</p></article>
-<article><h1>음악 앱에서 아무 노래나 틀어 보세요</h1><p>스포티파이, 애플 뮤직, 유튜브 뮤직, 멜론처럼 음악 앱이면 됩니다.</p>
+<article><h1>노래를 틀면 가사와 조명이 따라옵니다</h1><p>음악 앱에서 노래를 틀면 가사가 부르는 순간에 맞춰 나오고, 화면 테두리가 곡의 색으로 빛납니다.</p>
+<dl><dt>곡마다 다릅니다</dt><dd>글꼴, 색, 움직임이 노래 분위기에 맞게 바뀝니다</dd><dt>따로 할 일이 없습니다</dt><dd>켜 두면 노래가 바뀔 때마다 알아서 바뀝니다</dd></dl></article>
+<article><h1>음악 앱에서 아무 노래나 틀어 보세요</h1><p>스포티파이, 애플 뮤직, 유튜브 뮤직, 멜론 같은 음악 앱이면 됩니다. 일반 유튜브 영상이나 영화를 볼 때는 화면에서 물러나 있습니다.</p>
 <div class="row now" id="now" role="status"><span><b>노래를 기다리고 있어요</b><small>지금 틀 노래가 없으면 데모를 보세요</small></span><button id="demo">데모 보기</button></div>
 <label class="row"><span>인터넷에서 가사 찾기<small>켜야 가사가 나옵니다. 곡 제목과 가수가 lrclib.net과 음원 사이트(iTunes, Deezer)로 전송됩니다</small></span><input type="checkbox" class="sw" id="online"></label></article>
-<article><h1>어디에 띄울까요?</h1><p>고르면 바로 바뀝니다. 나중에도 언제든 바꿀 수 있어요.</p>
-<div id="modes" role="radiogroup" aria-label="띄우는 방식"><button role="radio" data-m="screen">화면 전체<small>감상할 때</small></button><button role="radio" data-m="overlay">하던 일 위에<small>작업하면서</small></button><button role="radio" data-m="wallpaper">바탕화면으로<small>아이콘 뒤에서</small></button></div></article>
-<article><h1>이 네 가지만 기억하세요</h1><p>지금 눌러 보면 표시가 켜집니다.</p>
+<article><h1>어디에 띄울까요?</h1><p>고르면 바로 바뀝니다. 화면 전체일 때 Esc를 누르면 하던 일 위로 내려옵니다.</p>
+<div id="modes" role="radiogroup" aria-label="띄우는 방식"><button role="radio" data-m="screen">화면 전체<small>감상할 때</small></button><button role="radio" data-m="overlay">하던 일 위에<small>작업하면서</small></button><button role="radio" data-m="wallpaper">바탕화면으로<small>아이콘 뒤에서</small></button></div>
+<dl><dt>하던 일 위에</dt><dd>가사와 조명만 떠 있어서 아래에 있는 창을 그대로 누를 수 있습니다</dd></dl></article>
+<article><h1>화면 옆 동그란 앨범 그림</h1><p>오른쪽 끝에 떠 있는 작은 창입니다. 여기서 거의 다 할 수 있어요.</p>
+<dl><dt>누르기</dt><dd>재생, 다음 곡, 화면 바꾸기 버튼이 펼쳐집니다</dd><dt>끌기</dt><dd>원하는 자리로 옮깁니다. 왼쪽 끝에도 붙습니다</dd><dt>안 보일 때</dt><dd>화면 전체에서는 마우스를 움직일 때만 나타납니다</dd></dl></article>
+<article><h1>내 눈에 맞게</h1><p>움직이면 바로 바뀝니다. 노래를 틀어 놓고 맞춰 보세요.</p>
+<label class="row"><span>글자 크기</span><input type="range" min="0.6" max="1.5" step="0.05" data-r="size"></label>
+<label class="row"><span>가사 타이밍<small>가사가 늦으면 오른쪽, 빠르면 왼쪽</small></span><input type="range" min="-0.8" max="0.8" step="0.05" data-r="lead"></label>
+<div class="row"><span>이 곡의 가사 모양<small>마음에 안 들면 바꾸세요. 이 곡에 기억됩니다</small></span><button id="scene">다른 모양</button></div></article>
+<article><h1>자주 쓰는 단축키</h1><p>다른 프로그램을 쓰는 중에도 됩니다. 지금 눌러 보면 표시가 켜집니다.</p>
 <ul><li data-k="mode"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>L</kbd><span>화면 전체와 겹치기 바꾸기</span></li><li data-k="scene"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>S</kbd><span>이 곡의 가사 모양 바꾸기</span></li><li data-k="shown"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>H</kbd><span>잠깐 숨기기, 다시 누르면 나타남</span></li><li data-k="mini"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>M</kbd><span>화면 옆 동그란 조작 창</span></li></ul></article>
+<article><h1>이럴 때는 이렇게</h1>
+<dl class="help"><dt>가사가 안 나와요</dt><dd>설정에서 '인터넷에서 가사 찾기'를 켜세요. 켰는데도 없으면 아직 등록되지 않은 노래입니다</dd><dt>이 곡만 안 맞아요</dt><dd><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>→</kbd> 가사 빠르게, <kbd>←</kbd> 느리게</dd><dt>버벅여요</dt><dd>설정의 '가벼운 모드'를 항상으로 바꾸세요</dd><dt>설정과 끄기</dt><dd>화면 오른쪽 아래 음표 아이콘을 누르면 설정, 오른쪽 클릭하면 종료가 있습니다</dd></dl></article>
 </main>
 <footer><button id="skip">건너뛰기</button><span id="steps" aria-live="polite"></span><button id="prev">이전</button><button id="next">다음</button></footer>
 <script src="tour.js"></script></body></html>
