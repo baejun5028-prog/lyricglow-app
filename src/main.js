@@ -19,16 +19,17 @@ app.commandLine.appendSwitch('disable-renderer-backgrounding');
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion,HardwareMediaKeyHandling,MediaSessionService'); // 재생 키를 이 창의 영상이 가로채지 않게 한다
 
 const LG = global.LG || { ui: () => path.join(__dirname, 'ui'), onReload() {}, ready: () => false, broke() {}, set() {}, check() {}, info: () => ({ status: 'dev', version: '' }) }; // 자동 업데이트 (shell/boot.js)
-const DEFAULTS = { update: true, source: 'music', lead: 0, mode: 'screen', plain: 2, fancy: true, words: true, icons: false, glow: true, size: 1, bg: 'auto', art: 'auto', two: true, motion: 'music', thick: 1, spread: 1, custom: false, c1: '#ff4d8d', c2: '#5b6cff', awake: true, display: 0, lang: 'en', y: 0, yo: 0, point: false, clock: true, card: 'on', hook: true, beat: true, reel: true, side: true, lite: 'auto', online: false, mini: true, miniSide: 'right', miniAt: 0.42, miniDisplay: 0, video: 'own', wide: 'full', videos: {}, offsets: {}, scenes: {}, songs: {} };
+const DEFAULTS = { update: true, tour: 0, source: 'music', lead: 0, mode: 'screen', plain: 2, fancy: true, words: true, icons: false, glow: true, size: 1, bg: 'auto', art: 'auto', two: true, motion: 'music', thick: 1, spread: 1, custom: false, c1: '#ff4d8d', c2: '#5b6cff', awake: true, display: 0, lang: 'en', y: 0, yo: 0, point: false, clock: true, card: 'on', hook: true, beat: true, reel: true, side: true, lite: 'auto', online: false, mini: true, miniSide: 'right', miniAt: 0.42, miniDisplay: 0, video: 'own', wide: 'full', videos: {}, offsets: {}, scenes: {}, songs: {} };
 const file = () => path.join(app.getPath('userData'), 'settings.json');
-let settings = { ...DEFAULTS }, win, panel, tray, blocker = null, visible = true, demoTimer = null;
+let settings = { ...DEFAULTS }, win, panel, tour, tray, blocker = null, visible = true, demoTimer = null;
 let track = null, lyrics = null, clockState = null, status = '음악을 기다리는 중', token = 0;
 const clock = new PlaybackClock(), cache = new Map();
 
 const log = m => { try { fs.appendFileSync(path.join(app.getPath('userData'), 'log.txt'), `${new Date().toISOString()} ${m}\n`); } catch {} };
 const save = () => { try { fs.writeFileSync(file(), JSON.stringify(settings)); } catch (e) { log('설정 저장 실패 ' + e.message); } };
 let mini = null; // 화면 옆의 작은 창
-const send = (ch, d) => { if (win && !win.isDestroyed()) win.webContents.send(ch, d); if (mini && (ch === 'track' || ch === 'clock' || ch === 'settings')) mini.send(ch, d); };
+const send = (ch, d) => { if (win && !win.isDestroyed()) win.webContents.send(ch, d); if (mini && (ch === 'track' || ch === 'clock' || ch === 'settings')) mini.send(ch, d); if ((ch === 'track' || ch === 'settings') && tour && !tour.isDestroyed()) tour.webContents.send(ch, d); };
+const sides = () => [panel, tour].filter(w => w && !w.isDestroyed()); // 화면에 딸려 그 위에 떠 있는 창들
 const offsetKey = () => track ? `${track.title}|${track.artist}` : '';
 const offset = () => settings.offsets[offsetKey()] || 0;
 let ownLyrics = null;
@@ -41,7 +42,7 @@ let behind = false;
 let away = false;
 function setAway(v) {
   if (v === away) return; away = v;
-  if (v && panel && !panel.isDestroyed()) panel.setParentWindow(null); // 함께 숨지 않게 먼저 떼어 놓는다
+  if (v) sides().forEach(w => w.setParentWindow(null)); // 함께 숨지 않게 먼저 떼어 놓는다
   if (visible) v ? win.hide() : win.showInactive(); applyMode();
 }
 const held = { key: '', size: null, thumb: '', ok: false, since: 0 };
@@ -56,7 +57,7 @@ function applyMode() {
   if (behind) { try { desktop.detach(win); } catch (e) { log('배경 해제 ' + e.message); } behind = false; }
   win.setBounds((screen.getAllDisplays().find(d => d.id === settings.display) || screen.getPrimaryDisplay()).bounds);
   win.setIgnoreMouseEvents(!full);
-  if (panel && !panel.isDestroyed()) panel.setParentWindow(wall || away ? null : win);
+  sides().forEach(w => w.setParentWindow(wall || away ? null : win));
   if (wall) { // 바탕화면 아이콘 뒤에 놓는다. 안 되면 원래 전체 화면으로 돌아간다
     win.setAlwaysOnTop(false);
     try { const d = screen.getDisplayMatching(win.getBounds()); desktop.attach(win, screen.dipToScreenRect ? screen.dipToScreenRect(null, d.bounds) : d.bounds); behind = true; }
@@ -121,6 +122,16 @@ function openPanel() {
   panel.loadFile(path.join(LG.ui(), 'settings.html'));
   panel.once('ready-to-show', () => panel.show());
 }
+// 처음 켰을 때 한 번 나오는 안내. 닫으면 다시 나오지 않는다
+function openTour() {
+  if (tour && !tour.isDestroyed()) { tour.show(); tour.focus(); return; }
+  const area = screen.getDisplayMatching(win.getBounds()).workArea, width = 560, height = 572;
+  tour = new BrowserWindow({ parent: settings.mode === 'wallpaper' || away || !visible ? undefined : win, width, height, x: area.x + Math.round((area.width - width) / 2), y: area.y + Math.max(0, Math.round((area.height - height) / 2)), frame: false, resizable: false, maximizable: false, minimizable: false, show: false, title: 'LyricGlow 안내',
+    icon: path.join(__dirname, 'ui', 'tray.png'), backgroundColor: '#141315', webPreferences: { preload: path.join(__dirname, 'preload.js') } });
+  tour.setAlwaysOnTop(true, 'screen-saver'); tour.webContents.setWindowOpenHandler(() => ({ action: 'deny' })); tour.webContents.on('will-navigate', e => e.preventDefault());
+  tour.loadFile(path.join(LG.ui(), 'tour.html')); tour.once('ready-to-show', () => { tour.show(); tour.focus(); });
+  tour.on('closed', () => { settings.tour = 1; save(); });
+}
 const isValid = (k, v) => k in DEFAULTS && !/^mini./.test(k) && k !== 'offsets' && k !== 'scenes' && k !== 'songs' && k !== 'videos' && typeof v === typeof DEFAULTS[k];
 
 function buildMenu() {
@@ -150,7 +161,7 @@ function buildMenu() {
     { label: '가운데 앨범 카드', submenu: [['on', '노래 시작과 간주에'], ['always', '가사가 나올 때도 위에 작게'], ['off', '끄기']].map(([v, label]) => ({ label, type: 'radio', checked: now.card === v, click: () => set('card', v) })) }, check('테두리 조명', 'glow'),
     { label: '가벼운 모드', submenu: [['auto', '느려지면 자동으로'], ['on', '항상'], ['off', '끄기']].map(([v, label]) => ({ label, type: 'radio', checked: settings.lite === v, click: () => set('lite', v) })) }, check('재생 버튼을 왼쪽에 세로로', 'side'),
     { label: '앨범 스타일', submenu: ARTS.map(([id, label]) => ({ label, type: 'radio', checked: now.art === id, click: () => set('art', id) })) },
-    { label: '설정 열기', click: openPanel },
+    { label: '설정 열기', click: openPanel }, { label: '사용법 다시 보기', click: openTour },
     process.windowsStore ? { label: '윈도우 시작할 때 실행 (윈도우 설정에서 켜기)', click: () => require('electron').shell.openExternal('ms-settings:startupapps') } :
     { label: '윈도우 시작할 때 실행', type: 'checkbox', checked: app.getLoginItemSettings().openAtLogin, click: i => app.setLoginItemSettings({ openAtLogin: i.checked }) },
     { type: 'separator' }, { label: '데모 보기', click: startDemo }, { label: '종료', click: () => app.quit() },
@@ -291,7 +302,7 @@ app.whenReady().then(() => {
   if (settings.mini) mini.show();
   ipcMain.on('exit-screen', () => setMode('overlay'));
   ipcMain.on('media', (_e, c) => mediaKey(c));
-  ipcMain.on('action', (_e, a) => ({ words: toggleWords, clip: toggleVideo, screen: () => setMode('screen'), overlay: () => setMode('overlay'), wallpaper: () => setMode('wallpaper'), slower: () => nudge(-0.1), faster: () => nudge(0.1), lower: () => lift(-4), higher: () => lift(4), quit: () => app.quit(), settings: openPanel, power: toggleVisible, scene: nextScene, art: nextArt, demo: startDemo, lyrics: chooseLyrics, video: chooseVideo, clips: openClips, pin: () => togglePin(!settings.songs[offsetKey()]) })[a]?.());
+  ipcMain.on('action', (_e, a) => ({ words: toggleWords, clip: toggleVideo, screen: () => setMode('screen'), overlay: () => setMode('overlay'), wallpaper: () => setMode('wallpaper'), slower: () => nudge(-0.1), faster: () => nudge(0.1), lower: () => lift(-4), higher: () => lift(4), quit: () => app.quit(), settings: openPanel, tour: openTour, power: toggleVisible, scene: nextScene, art: nextArt, demo: startDemo, lyrics: chooseLyrics, video: chooseVideo, clips: openClips, pin: () => togglePin(!settings.songs[offsetKey()]) })[a]?.());
   ipcMain.on('set', (_e, k, v) => { if (isValid(k, v)) set(k, v); });
   ipcMain.handle('info', () => ({ settings: publicSettings(), displays: screen.getAllDisplays().map((d, i) => ({ id: d.id, label: `${i + 1}번 화면 (${d.size.width}×${d.size.height})`, primary: d.id === screen.getPrimaryDisplay().id })) }));
   ipcMain.handle('update', () => LG.info());
@@ -302,7 +313,7 @@ app.whenReady().then(() => {
     if (!away) win.showInactive(); applyMode();
     send('track', track); send('lyrics', lyrics ? lyrics.lines : null); if (clockState) send('clock', clockState); send('video', lastVideo);
     if (process.platform === 'win32') win.webContents.executeJavaScript('startBeat()', true).catch(e => log('소리 반응 ' + e.message));
-    if (process.argv.includes('--demo')) startDemo();
+    if (process.argv.includes('--demo')) startDemo(); else if (!settings.tour) openTour();
   });
   globalShortcut.register('CommandOrControl+Alt+L', () => setMode(settings.mode === 'screen' ? 'overlay' : 'screen'));
   globalShortcut.register('CommandOrControl+Alt+S', nextScene);

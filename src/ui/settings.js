@@ -8,6 +8,7 @@ function show(s) {
   const off = !s.custom; document.querySelector('.colors').classList.toggle('off', off); document.querySelectorAll('.colors input').forEach(i => { i.disabled = off; });
 }
 fields.forEach(f => f.addEventListener('input', () => glow.set(f.dataset.k, f.type === 'checkbox' ? f.checked : f.type === 'range' || 'num' in f.dataset ? Number(f.value) : f.value)));
+document.getElementById('tour').addEventListener('click', () => glow.action('tour'));
 document.getElementById('scene').addEventListener('click', () => glow.action('scene'));
 document.getElementById('video').addEventListener('click', () => glow.action('video'));
 document.getElementById('clips').addEventListener('click', () => glow.action('clips'));

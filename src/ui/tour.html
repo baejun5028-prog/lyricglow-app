@@ -1,0 +1,16 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
+<title>LyricGlow 안내</title><link rel="stylesheet" href="settings.css"><link rel="stylesheet" href="tour.css"></head><body data-step="0" data-mode="screen">
+<div id="pc" aria-hidden="true"><div id="desk"><i class="app"></i><i class="app two"></i></div><div id="back"><img alt=""></div><p id="lyric"><b>Turn</b> <b>the</b> <b>lights</b> <b>up</b></p><div id="edge"></div><div id="dot"></div></div>
+<main>
+<article><h1>노래를 틀면 가사와 조명이 따라옵니다</h1><p>곡마다 가사 모양과 색이 다릅니다. 1분이면 쓰는 법을 다 볼 수 있어요.</p></article>
+<article><h1>음악 앱에서 아무 노래나 틀어 보세요</h1><p>스포티파이, 애플 뮤직, 유튜브 뮤직, 멜론처럼 음악 앱이면 됩니다.</p>
+<div class="row now" id="now" role="status"><span><b>노래를 기다리고 있어요</b><small>지금 틀 노래가 없으면 데모를 보세요</small></span><button id="demo">데모 보기</button></div>
+<label class="row"><span>인터넷에서 가사 찾기<small>켜야 가사가 나옵니다. 곡 제목과 가수가 lrclib.net과 음원 사이트(iTunes, Deezer)로 전송됩니다</small></span><input type="checkbox" class="sw" id="online"></label></article>
+<article><h1>어디에 띄울까요?</h1><p>고르면 바로 바뀝니다. 나중에도 언제든 바꿀 수 있어요.</p>
+<div id="modes" role="radiogroup" aria-label="띄우는 방식"><button role="radio" data-m="screen">화면 전체<small>감상할 때</small></button><button role="radio" data-m="overlay">하던 일 위에<small>작업하면서</small></button><button role="radio" data-m="wallpaper">바탕화면으로<small>아이콘 뒤에서</small></button></div></article>
+<article><h1>이 네 가지만 기억하세요</h1><p>지금 눌러 보면 표시가 켜집니다.</p>
+<ul><li data-k="mode"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>L</kbd><span>화면 전체와 겹치기 바꾸기</span></li><li data-k="scene"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>S</kbd><span>이 곡의 가사 모양 바꾸기</span></li><li data-k="shown"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>H</kbd><span>잠깐 숨기기, 다시 누르면 나타남</span></li><li data-k="mini"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>M</kbd><span>화면 옆 동그란 조작 창</span></li></ul></article>
+</main>
+<footer><button id="skip">건너뛰기</button><span id="steps" aria-live="polite"></span><button id="prev">이전</button><button id="next">다음</button></footer>
+<script src="tour.js"></script></body></html>
